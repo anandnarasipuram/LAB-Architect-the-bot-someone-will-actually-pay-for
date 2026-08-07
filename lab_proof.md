@@ -26,16 +26,20 @@ Staff open each WhatsApp message, interpret the (often handwritten, sometimes mu
 
 **Technology Selection Framework — answers**
 
-| Question | Answer | Implication |
+| Question | Answer | Lab framework → our decision |
 |---|---|---|
-| Needs external knowledge? | Yes | Requires a product catalog (titles → publisher, class, price) and matching against it |
-| Needs to interact with external systems? | Yes | WhatsApp (intake), Notion/Sheet (output) |
-| Needs multi-step reasoning? | Yes | Pipeline: parse → match → aggregate → compose |
-| Needs to integrate with business systems? | Yes | n8n for orchestration and integrations |
-| Needs to be autonomous? | Yes | Scheduled run (every ~3h), status handling, error handling |
+| Does it need external knowledge? | Yes | **Needs RAG.** The agent must look each title up in an external product catalog (title → publisher, class, price). *See "On RAG" below — at MVP scale this is a simple lookup, not vector RAG.* |
+| Does it need to interact with external systems? | Yes | **Needs tools/integrations**, handled via n8n — messaging intake (WhatsApp/Telegram) and Notion/Sheet output. |
+| Does it need multi-step reasoning? | Yes | Framework suggests **LangGraph**; we use an **n8n linear pipeline** (parse → match → aggregate → compose) instead. *See "Why n8n, not LangGraph" below.* |
+| Does it need to integrate with business systems? | Yes | **n8n** for orchestration and integrations. |
+| Does it need to be autonomous? | Yes | **Needs scheduling, error handling, monitoring** — scheduled ~3h run, `pending → ordered` status guards, and human review of low-confidence matches. |
+
+**On RAG.** This is a "yes" to external knowledge, but the honest form depends on scale. For the MVP (~15–20 seeded titles), the entire catalog fits inside the LLM prompt, so matching is an in-context lookup — *not* classic RAG, and no vector database is needed. It becomes true RAG (embeddings + vector retrieval via `pgvector`) only at production scale, when a shop's catalog runs to thousands of SKUs that can't fit in a prompt. So: RAG is the right architecture for the scaled product; the MVP proves the pipeline with a simpler lookup first.
+
+**Why n8n, not LangGraph.** The reasoning here is a fixed linear pipeline, not branching or looping agentic control — every request follows the same parse → match → aggregate → compose path. n8n expresses that clearly and natively handles the integrations. LangGraph earns its place when you need stateful, conditional, multi-path agent behavior; if the logic grows that way later, it's the natural upgrade.
 
 **Selected stack**
-- **Core LLM:** OpenAI API — used for language tasks only: parsing free text, matching messy titles, composing the final message.
+- **Core LLM:** OpenAI (or Anthropic) API — used for language tasks only: parsing free text, matching messy titles, composing the final message.
 - **Catalog / matching:** MVP — a small seeded catalog table with LLM-assisted matching. At scale — embeddings + vector search (pgvector) for title-to-SKU matching across thousands of items.
 - **Orchestration / agent framework:** n8n — visual, fast, integration-rich, and already familiar. Deterministic aggregation handled in a Function/code node (not the LLM).
 - **Storage:** MVP — Notion or Google Sheet (requests table, catalog, output log). Productized — Postgres/Supabase.
@@ -135,5 +139,3 @@ _Placeholder. Fill in once the workflow has run once:_
 **Justification of the mapping & operational risk** _(to write against the real run):_ why each field maps as it does, and where the operational risk sits (parse/match accuracy vs. the deterministic sum).
 
 ---
-
-_Notes for me before submitting: confirm the exact number of schools; add the real publisher names and a few real catalog titles/prices; fill the timeline; rewrite in my own voice._
