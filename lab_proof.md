@@ -39,7 +39,7 @@ Staff open each WhatsApp message, interpret the (often handwritten, sometimes mu
 **Why n8n, not LangGraph.** The reasoning here is a fixed linear pipeline, not branching or looping agentic control — every request follows the same parse → match → aggregate → compose path. n8n expresses that clearly and natively handles the integrations. LangGraph earns its place when you need stateful, conditional, multi-path agent behavior; if the logic grows that way later, it's the natural upgrade.
 
 **Selected stack**
-- **Core LLM:** OpenAI (or Anthropic) API — used for language tasks only: parsing free text, matching messy titles, composing the final message.
+- **Core LLM:** OpenAI API — used for language tasks only: parsing free text, matching messy titles, composing the final message.
 - **Catalog / matching:** MVP — a small seeded catalog table with LLM-assisted matching. At scale — embeddings + vector search (pgvector) for title-to-SKU matching across thousands of items.
 - **Orchestration / agent framework:** n8n — visual, fast, integration-rich, and already familiar. Deterministic aggregation handled in a Function/code node (not the LLM).
 - **Storage:** MVP — Notion or Google Sheet (requests table, catalog, output log). Productized — Postgres/Supabase.
